@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BC Padel Rodeo 13</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --paper: #fafaf7;
+    --line: #d9d6cc;
+    --line-soft: #e8e5dc;
+    --muted: #7a766b;
+    --accent: #1d6e56;
+    --accent-soft: #e1f0ea;
+    --warn: #a32d2d;
+    --warn-soft: #fcebeb;
+    --gold: #854f0b;
+    --gold-soft: #faeeda;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: var(--muted); }
+
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+    gap: 4px;
+  }
+  .tab {
+    padding: 9px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .round-block {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .round-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--line-soft);
+    cursor: pointer;
+  }
+  .round-head .rname { font-size: 14px; font-weight: 600; }
+  .round-head .rmeta { font-size: 12px; color: var(--muted); }
+  .round-body { padding: 10px 14px 14px; }
+  .round-body.collapsed { display: none; }
+
+  .sitout-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .match {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .match:last-child { border-bottom: none; }
+  .court-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    width: 22px;
+    flex-shrink: 0;
+  }
+  .pairnames {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    line-height: 1.3;
+  }
+  .pairnames .vs { color: var(--muted); font-weight: 400; margin: 0 4px; }
+  .scoreinput {
+    width: 44px;
+    height: 30px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    -moz-appearance: textfield;
+  }
+  .scoreinput.valid { border-color: var(--accent); background: var(--accent-soft); }
+  .scoreinput::-webkit-outer-spin-button,
+  .scoreinput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .dash { color: var(--muted); font-size: 13px; }
+
+  .match-warn {
+    font-size: 11px;
+    color: var(--warn);
+    margin-top: 4px;
+    padding-left: 30px;
+  }
+
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 0 8px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lb-table th.num, .lb-table td.num { text-align: right; }
+  .lb-table td {
+    padding: 9px 8px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .lb-table tr:last-child td { border-bottom: none; }
+  .rank-cell { color: var(--muted); font-size: 13px; width: 22px; }
+  .rank-cell.gold { color: var(--gold); font-weight: 700; }
+  .player-cell { font-weight: 600; }
+  .diff-pos { color: var(--accent); }
+  .diff-neg { color: var(--warn); }
+
+  .top3-banner {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .top3-card {
+    flex: 1;
+    background: var(--gold-soft);
+    border-radius: 10px;
+    padding: 10px 10px;
+    text-align: center;
+  }
+  .top3-card .pos { font-size: 10px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.04em; }
+  .top3-card .nm { font-size: 14px; font-weight: 700; margin: 3px 0 1px; }
+  .top3-card .pts { font-size: 12px; color: var(--muted); }
+
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .mode-btn {
+    flex: 1;
+    font-size: 12.5px;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .mode-note {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+
+  .progress-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .progress-bar-track {
+    height: 5px;
+    background: var(--line-soft);
+    border-radius: 3px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+  }
+
+  .reset-row {
+    margin-top: 24px;
+    text-align: center;
+  }
+  .reset-btn {
+    font-size: 12px;
+    color: var(--warn);
+    background: none;
+    border: 1px solid var(--warn);
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  .empty-note {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    padding: 30px 0;
+  }
+
+  .players-intro {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .player-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .player-row:last-child { border-bottom: none; }
+  .player-label {
+    width: 30px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .player-name-input {
+    flex: 1;
+    height: 34px;
+    font-size: 14px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .player-name-input.custom {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .players-save-row {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--accent);
+    text-align: center;
+    min-height: 16px;
+  }
+
+  .storage-warning {
+    background: var(--warn-soft);
+    border: 1px solid var(--warn);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--warn);
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>BC Padel Rodeo 13</h1>
+  <div class="sub">13 players · 3 courts · 11 rounds · 24 points per match</div>
+</header>
+
+<div id="storageWarning"></div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="scores">Enter scores</button>
+  <button class="tab" data-tab="leaderboard">Leaderboard</button>
+  <button class="tab" data-tab="players">Players</button>
+</div>
+
+<div class="panel active" id="panel-scores"></div>
+<div class="panel" id="panel-leaderboard"></div>
+<div class="panel" id="panel-players"></div>
+
+<div class="reset-row">
+  <button class="reset-btn" id="resetBtn">Clear all scores</button>
+</div>
+
+</div>
+
+<script>
+const POINTS_PER_MATCH = 24;
+
+const schedule = [
+  { round: 1, sitting: ["P2"], courts: [
+    [["P10","P1"],["P9","P5"]],
+    [["P13","P7"],["P4","P11"]],
+    [["P6","P8"],["P12","P3"]]
+  ]},
+  { round: 2, sitting: ["P11"], courts: [
+    [["P1","P4"],["P5","P12"]],
+    [["P8","P13"],["P2","P10"]],
+    [["P6","P3"],["P9","P7"]]
+  ]},
+  { round: 3, sitting: ["P10"], courts: [
+    [["P2","P3"],["P6","P4"]],
+    [["P8","P5"],["P1","P7"]],
+    [["P9","P12"],["P11","P13"]]
+  ]},
+  { round: 4, sitting: ["P6"], courts: [
+    [["P5","P10"],["P12","P8"]],
+    [["P4","P2"],["P7","P11"]],
+    [["P3","P9"],["P1","P13"]]
+  ]},
+  { round: 5, sitting: ["P12"], courts: [
+    [["P11","P10"],["P7","P6"]],
+    [["P4","P9"],["P13","P5"]],
+    [["P2","P8"],["P1","P3"]]
+  ]},
+  { round: 6, sitting: ["P3"], courts: [
+    [["P7","P2"],["P9","P8"]],
+    [["P5","P11"],["P6","P13"]],
+    [["P12","P1"],["P10","P4"]]
+  ]},
+  { round: 7, sitting: ["P4"], courts: [
+    [["P2","P13"],["P8","P11"]],
+    [["P12","P7"],["P10","P3"]],
+    [["P5","P6"],["P1","P9"]]
+  ]},
+  { round: 8, sitting: ["P8"], courts: [
+    [["P13","P12"],["P2","P6"]],
+    [["P3","P11"],["P1","P5"]],
+    [["P7","P4"],["P9","P10"]]
+  ]},
+  { round: 9, sitting: ["P9"], courts: [
+    [["P12","P10"],["P2","P1"]],
+    [["P4","P5"],["P13","P3"]],
+    [["P6","P11"],["P8","P7"]]
+  ]},
+  { round: 10, sitting: ["P5"], courts: [
+    [["P2","P12"],["P10","P13"]],
+    [["P7","P3"],["P11","P9"]],
+    [["P1","P6"],["P8","P4"]]
+  ]},
+  { round: 11, sitting: ["P1"], courts: [
+    [["P3","P4"],["P10","P8"]],
+    [["P13","P9"],["P7","P5"]],
+    [["P12","P6"],["P2","P11"]]
+  ]}
+];
+
+const allPlayers = Array.from({length:13}, (_,i) => "P"+(i+1));
+
+const defaultPlayerNames = {
+  P1: "Jamie S",
+  P2: "Andrew Vine",
+  P3: "Aneetha V",
+  P4: "Ben K",
+  P5: "James H",
+  P6: "Sunny S",
+  P7: "Lawrence S",
+  P8: "Sandy",
+  P9: "Benoit R",
+  P10: "Ed Carter",
+  P11: "Kristy Carter",
+  P12: "Phil D",
+  P13: "Paul Hackett"
+};
+
+let scores = {};
+let playerNames = { ...defaultPlayerNames };
+
+function displayName(code) {
+  const custom = playerNames[code];
+  return (custom && custom.trim() !== "") ? custom.trim() : code;
+}
+
+let storageAvailable = true;
+try {
+  const testKey = "__storage_test__";
+  localStorage.setItem(testKey, "1");
+  localStorage.removeItem(testKey);
+} catch (e) {
+  storageAvailable = false;
+}
+
+async function loadPlayerNames() {
+  if (!storageAvailable) { playerNames = { ...defaultPlayerNames }; return; }
+  try {
+    const raw = localStorage.getItem("padel-names-rodeo13-v1");
+    if (raw) {
+      const saved = JSON.parse(raw);
+      playerNames = { ...defaultPlayerNames, ...saved };
+    }
+  } catch (e) {
+    playerNames = { ...defaultPlayerNames };
+  }
+}
+
+async function savePlayerNames() {
+  if (!storageAvailable) return;
+  try {
+    localStorage.setItem("padel-names-rodeo13-v1", JSON.stringify(playerNames));
+  } catch (e) {
+    console.error("save failed", e);
+  }
+}
+
+async function loadScores() {
+  if (!storageAvailable) { scores = {}; return; }
+  try {
+    const raw = localStorage.getItem("padel-scores-rodeo13-v1");
+    if (raw) {
+      scores = JSON.parse(raw);
+    }
+  } catch (e) {
+    scores = {};
+  }
+}
+
+async function saveScores() {
+  if (!storageAvailable) return;
+  try {
+    localStorage.setItem("padel-scores-rodeo13-v1", JSON.stringify(scores));
+  } catch (e) {
+    console.error("save failed", e);
+  }
+}
+
+function matchKey(round, court) {
+  return "r" + round + "c" + court;
+}
+
+function renderScoresPanel() {
+  const panel = document.getElementById("panel-scores");
+  let html = "";
+
+  let totalMatches = schedule.length * 3;
+  let completed = 0;
+  schedule.forEach(r => {
+    r.courts.forEach((c, ci) => {
+      const k = matchKey(r.round, ci);
+      const s = scores[k];
+      if (s && s.a !== "" && s.b !== "" && s.a !== undefined && s.b !== undefined) completed++;
+    });
+  });
+
+  html += `<div class="progress-line">${completed} of ${totalMatches} matches scored
+    <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${(completed/totalMatches*100).toFixed(0)}%"></div></div>
+  </div>`;
+
+  schedule.forEach(r => {
+    html += `<div class="round-block">
+      <div class="round-head" data-round="${r.round}">
+        <span class="rname">Round ${r.round}</span>
+        <span class="rmeta">Sitting out: ${r.sitting.map(displayName).join(", ")}</span>
+      </div>
+      <div class="round-body" id="rbody-${r.round}">`;
+
+    r.courts.forEach((court, ci) => {
+      const [pairA, pairB] = court;
+      const k = matchKey(r.round, ci);
+      const s = scores[k] || { a: "", b: "" };
+      html += `<div class="match">
+        <span class="court-tag">C${ci+1}</span>
+        <span class="pairnames">${displayName(pairA[0])} & ${displayName(pairA[1])}<span class="vs">vs</span>${displayName(pairB[0])} & ${displayName(pairB[1])}</span>
+        <input type="number" min="0" max="${POINTS_PER_MATCH}" class="scoreinput" data-key="${k}" data-side="a" value="${s.a}" placeholder="0" />
+        <span class="dash">–</span>
+        <input type="number" min="0" max="${POINTS_PER_MATCH}" class="scoreinput" data-key="${k}" data-side="b" value="${s.b}" placeholder="0" />
+      </div>`;
+    });
+
+    html += `</div></div>`;
+  });
+
+  panel.innerHTML = html;
+  attachScoreListeners();
+  markValidInputs();
+}
+
+function attachScoreListeners() {
+  document.querySelectorAll(".scoreinput").forEach(input => {
+    input.addEventListener("input", onScoreInput);
+  });
+  document.querySelectorAll(".round-head").forEach(h => {
+    h.addEventListener("click", () => {
+      const rnd = h.getAttribute("data-round");
+      const body = document.getElementById("rbody-" + rnd);
+      body.classList.toggle("collapsed");
+    });
+  });
+}
+
+function onScoreInput(e) {
+  const key = e.target.getAttribute("data-key");
+  const side = e.target.getAttribute("data-side");
+  let val = e.target.value;
+
+  if (!scores[key]) scores[key] = { a: "", b: "" };
+  scores[key][side] = val;
+
+  const otherSide = side === "a" ? "b" : "a";
+  let num = parseInt(val, 10);
+
+  if (val !== "" && !isNaN(num) && num > POINTS_PER_MATCH) {
+    num = POINTS_PER_MATCH;
+    val = String(num);
+    scores[key][side] = val;
+    e.target.value = num;
+  }
+  if (val !== "" && !isNaN(num) && num < 0) {
+    num = 0;
+    val = String(num);
+    scores[key][side] = val;
+    e.target.value = num;
+  }
+
+  if (val !== "" && !isNaN(num) && num >= 0 && num <= POINTS_PER_MATCH) {
+    const complement = POINTS_PER_MATCH - num;
+    scores[key][otherSide] = String(complement);
+    const matchDiv = e.target.closest(".match");
+    const otherInput = matchDiv.querySelector(`.scoreinput[data-side="${otherSide}"]`);
+    if (otherInput) otherInput.value = complement;
+    clearMatchWarning(e.target);
+  } else if (val === "") {
+    scores[key][otherSide] = "";
+    const matchDiv = e.target.closest(".match");
+    const otherInput = matchDiv.querySelector(`.scoreinput[data-side="${otherSide}"]`);
+    if (otherInput) otherInput.value = "";
+    clearMatchWarning(e.target);
+  } else {
+    showMatchWarning(e.target, `Enter a value from 0 to ${POINTS_PER_MATCH}`);
+  }
+
+  markValidInputs();
+  saveScores();
+  renderLeaderboardPanel();
+}
+
+function showMatchWarning(inputEl, msg) {
+  const matchDiv = inputEl.closest(".match");
+  let warn = matchDiv.nextElementSibling;
+  if (!warn || !warn.classList.contains("match-warn")) {
+    warn = document.createElement("div");
+    warn.className = "match-warn";
+    matchDiv.insertAdjacentElement("afterend", warn);
+  }
+  warn.textContent = msg;
+}
+
+function clearMatchWarning(inputEl) {
+  const matchDiv = inputEl.closest(".match");
+  const warn = matchDiv.nextElementSibling;
+  if (warn && warn.classList.contains("match-warn")) {
+    warn.remove();
+  }
+}
+
+function markValidInputs() {
+  document.querySelectorAll(".scoreinput").forEach(input => {
+    if (input.value !== "") {
+      input.classList.add("valid");
+    } else {
+      input.classList.remove("valid");
+    }
+  });
+}
+
+function computeStandings() {
+  const stats = {};
+  allPlayers.forEach(p => {
+    stats[p] = { played: 0, won: 0, pointsFor: 0, pointsAgainst: 0 };
+  });
+
+  schedule.forEach(r => {
+    r.courts.forEach((court, ci) => {
+      const [pairA, pairB] = court;
+      const k = matchKey(r.round, ci);
+      const s = scores[k];
+      if (!s || s.a === "" || s.b === "" || s.a === undefined || s.b === undefined) return;
+      const aNum = parseInt(s.a, 10);
+      const bNum = parseInt(s.b, 10);
+      if (isNaN(aNum) || isNaN(bNum)) return;
+
+      pairA.forEach(p => {
+        stats[p].played++;
+        stats[p].pointsFor += aNum;
+        stats[p].pointsAgainst += bNum;
+        if (aNum > bNum) stats[p].won++;
+      });
+      pairB.forEach(p => {
+        stats[p].played++;
+        stats[p].pointsFor += bNum;
+        stats[p].pointsAgainst += aNum;
+        if (bNum > aNum) stats[p].won++;
+      });
+    });
+  });
+
+  const rows = allPlayers.map(p => ({
+    player: p,
+    played: stats[p].played,
+    won: stats[p].won,
+    pointsFor: stats[p].pointsFor,
+    pointsAgainst: stats[p].pointsAgainst,
+    diff: stats[p].pointsFor - stats[p].pointsAgainst
+  }));
+
+  const maxPlayed = Math.max(0, ...rows.map(r => r.played));
+
+  rows.forEach(r => {
+    r.adjustedPointsFor = r.played > 0 ? (r.pointsFor * maxPlayed / r.played) : 0;
+    r.adjustedDiff = r.played > 0 ? (r.diff * maxPlayed / r.played) : 0;
+  });
+
+  return { rows, maxPlayed };
+}
+
+let leaderboardMode = "raw";
+
+function sortRows(rows, mode) {
+  const sorted = [...rows];
+  if (mode === "adjusted") {
+    sorted.sort((x, y) => {
+      if (y.adjustedPointsFor !== x.adjustedPointsFor) return y.adjustedPointsFor - x.adjustedPointsFor;
+      if (y.adjustedDiff !== x.adjustedDiff) return y.adjustedDiff - x.adjustedDiff;
+      return y.won - x.won;
+    });
+  } else {
+    sorted.sort((x, y) => {
+      if (y.pointsFor !== x.pointsFor) return y.pointsFor - x.pointsFor;
+      if (y.diff !== x.diff) return y.diff - x.diff;
+      return y.won - x.won;
+    });
+  }
+  return sorted;
+}
+
+function renderLeaderboardPanel() {
+  const panel = document.getElementById("panel-leaderboard");
+  const { rows: baseRows, maxPlayed } = computeStandings();
+  const anyPlayed = baseRows.some(r => r.played > 0);
+
+  if (!anyPlayed) {
+    panel.innerHTML = `<div class="empty-note">No scores entered yet. Switch to "Enter scores" to get started.</div>`;
+    return;
+  }
+
+  const playedCounts = baseRows.filter(r => r.played > 0).map(r => r.played);
+  const unevenGames = playedCounts.length > 0 && Math.max(...playedCounts) !== Math.min(...playedCounts);
+
+  const rows = sortRows(baseRows, leaderboardMode);
+
+  let html = "";
+
+  if (unevenGames) {
+    html += `<div class="mode-toggle">
+      <button class="mode-btn ${leaderboardMode === 'raw' ? 'active' : ''}" data-mode="raw">Raw points</button>
+      <button class="mode-btn ${leaderboardMode === 'adjusted' ? 'active' : ''}" data-mode="adjusted">Adjusted for games played</button>
+    </div>
+    <div class="mode-note">Not everyone has played the same number of rounds. Adjusted points scale each player's score up to what they'd likely have if they'd played the most rounds anyone has played (${maxPlayed}), for a fairer comparison.</div>`;
+  }
+
+  const top3 = rows.slice(0, 3);
+  if (top3.length > 0 && top3[0].played > 0) {
+    html += `<div class="top3-banner">`;
+    const labels = ["1st", "2nd", "3rd"];
+    top3.forEach((r, i) => {
+      if (r.played === 0) return;
+      const ptsDisplay = leaderboardMode === "adjusted" ? r.adjustedPointsFor.toFixed(1) : r.pointsFor;
+      html += `<div class="top3-card">
+        <div class="pos">${labels[i]}</div>
+        <div class="nm">${displayName(r.player)}</div>
+        <div class="pts">${ptsDisplay} pts</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `<table class="lb-table">
+    <thead><tr>
+      <th></th>
+      <th>Player</th>
+      <th class="num">Played</th>
+      <th class="num">Won</th>
+      <th class="num">${leaderboardMode === "adjusted" ? "Adj. points" : "Points for"}</th>
+      <th class="num">Diff</th>
+    </tr></thead>
+    <tbody>`;
+
+  rows.forEach((r, i) => {
+    const diffVal = leaderboardMode === "adjusted" ? r.adjustedDiff : r.diff;
+    const diffClass = diffVal > 0 ? "diff-pos" : (diffVal < 0 ? "diff-neg" : "");
+    const diffDisplay = leaderboardMode === "adjusted" ? diffVal.toFixed(1) : diffVal;
+    const diffStr = diffVal > 0 ? "+" + diffDisplay : diffDisplay;
+    const ptsDisplay = leaderboardMode === "adjusted" ? r.adjustedPointsFor.toFixed(1) : r.pointsFor;
+    const rankClass = i === 0 && r.played > 0 ? "rank-cell gold" : "rank-cell";
+    html += `<tr>
+      <td class="${rankClass}">${i+1}</td>
+      <td class="player-cell">${displayName(r.player)}</td>
+      <td class="num">${r.played}</td>
+      <td class="num">${r.won}</td>
+      <td class="num">${ptsDisplay}</td>
+      <td class="num ${diffClass}">${diffStr}</td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>`;
+  panel.innerHTML = html;
+
+  panel.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      leaderboardMode = btn.getAttribute("data-mode");
+      renderLeaderboardPanel();
+    });
+  });
+}
+
+function renderPlayersPanel() {
+  const panel = document.getElementById("panel-players");
+  let html = `<div class="players-intro">Replace P1–P13 with your players' actual names. Scores and the schedule stay matched to each slot, so existing entries carry over automatically.</div>`;
+
+  allPlayers.forEach(code => {
+    const custom = playerNames[code] || "";
+    const inputClass = custom.trim() !== "" ? "player-name-input custom" : "player-name-input";
+    html += `<div class="player-row">
+      <span class="player-label">${code}</span>
+      <input type="text" class="${inputClass}" data-code="${code}" value="${custom.replace(/"/g, "&quot;")}" placeholder="${code}" maxlength="40" />
+    </div>`;
+  });
+
+  html += `<div class="players-save-row" id="playersSaveMsg"></div>`;
+  panel.innerHTML = html;
+
+  panel.querySelectorAll(".player-name-input").forEach(input => {
+    input.addEventListener("input", onPlayerNameInput);
+  });
+}
+
+let nameSaveTimeout = null;
+function onPlayerNameInput(e) {
+  const code = e.target.getAttribute("data-code");
+  const val = e.target.value;
+  playerNames[code] = val;
+
+  if (val.trim() !== "") {
+    e.target.classList.add("custom");
+  } else {
+    e.target.classList.remove("custom");
+  }
+
+  savePlayerNames();
+  renderScoresPanel();
+  renderLeaderboardPanel();
+
+  const msg = document.getElementById("playersSaveMsg");
+  if (msg) {
+    msg.textContent = "Saved";
+    clearTimeout(nameSaveTimeout);
+    nameSaveTimeout = setTimeout(() => { msg.textContent = ""; }, 1200);
+  }
+}
+
+function setupTabs() {
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      tab.classList.add("active");
+      document.getElementById("panel-" + tab.getAttribute("data-tab")).classList.add("active");
+    });
+  });
+}
+
+async function resetAll() {
+  scores = {};
+  await saveScores();
+  renderScoresPanel();
+  renderLeaderboardPanel();
+}
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("Clear all entered scores? This cannot be undone.")) {
+    resetAll();
+  }
+});
+
+async function init() {
+  await loadScores();
+  await loadPlayerNames();
+  setupTabs();
+  renderScoresPanel();
+  renderLeaderboardPanel();
+  renderPlayersPanel();
+
+  if (!storageAvailable) {
+    const warningDiv = document.getElementById("storageWarning");
+    warningDiv.innerHTML = `<div class="storage-warning">Heads up: this device or browser isn't able to save your scores between visits (this can happen when a file is opened directly rather than through a normal web address). Everything will still work while this page stays open, but closing or reloading it will lose your data. If possible, open this file via Safari from the Files app rather than a preview, and avoid closing the tab during the event.</div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
